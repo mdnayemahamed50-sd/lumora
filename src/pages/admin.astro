@@ -1,0 +1,118 @@
+---
+import Layout from '../layouts/Layout.astro';
+---
+<Layout title="Lumora Admin" noindex={true}>
+  <section id="loginBox" class="panel">
+    <h2>Admin Login</h2>
+    <form id="loginForm">
+      <label>Gmail</label>
+      <input type="email" id="email" value="mdnayemsd2@gmail.com" required />
+      <label>Password</label>
+      <input type="password" id="password" required />
+      <button class="btn" type="submit">Login</button>
+      <p id="loginMsg" class="err"></p>
+    </form>
+  </section>
+
+  <section id="dash" hidden>
+    <div class="top">
+      <h2>ভিডিও যোগ করুন</h2>
+      <button id="logout" class="btn danger">Logout</button>
+    </div>
+    <form id="addForm" class="panel">
+      <label>ভিডিওর নাম</label>
+      <input type="text" id="title" required />
+      <label>ভিডিও লিংক (YouTube / Facebook / Vimeo / .mp4)</label>
+      <input type="url" id="url" placeholder="https://..." required />
+      <label>থাম্বনেইল লিংক (ঐচ্ছিক, না দিলে অটো হবে)</label>
+      <input type="url" id="thumb" placeholder="https://..." />
+      <button class="btn" type="submit">Upload</button>
+      <p id="addMsg"></p>
+    </form>
+
+    <h2>সব ভিডিও</h2>
+    <div id="list"></div>
+  </section>
+</Layout>
+
+<style>
+  .panel { background:var(--card); padding:22px; border-radius:14px; max-width:560px; margin-bottom:28px; }
+  label { display:block; margin:14px 0 6px; color:var(--muted); font-size:.9rem; }
+  .panel .btn { margin-top:18px; }
+  .err { color:#f87171; }
+  .ok { color:#4ade80; }
+  .top { display:flex; justify-content:space-between; align-items:center; max-width:560px; }
+  .row { display:flex; justify-content:space-between; align-items:center; gap:12px; background:var(--card); padding:12px 14px; border-radius:10px; margin-bottom:10px; max-width:560px; }
+  .row span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+</style>
+
+<script>
+  import { supabase } from '../lib/supabase.js';
+
+  const $ = id => document.getElementById(id);
+
+  async function showState() {
+    const { data } = await supabase.auth.getSession();
+    const logged = !!data.session;
+    $('loginBox').hidden = logged;
+    $('dash').hidden = !logged;
+    if (logged) loadList();
+  }
+
+  async function loadList() {
+    const { data } = await supabase.from('videos').select('*').order('created_at', { ascending: false });
+    const list = $('list');
+    list.innerHTML = '';
+    for (const v of data || []) {
+      const row = document.createElement('div');
+      row.className = 'row';
+      const s = document.createElement('span');
+      s.textContent = v.title;
+      const b = document.createElement('button');
+      b.className = 'btn danger';
+      b.textContent = 'Delete';
+      b.onclick = async () => {
+        if (!confirm('ডিলিট করবেন?')) return;
+        await supabase.from('videos').delete().eq('id', v.id);
+        loadList();
+      };
+      row.append(s, b);
+      list.append(row);
+    }
+  }
+
+  $('loginForm').addEventListener('submit', async e => {
+    e.preventDefault();
+    $('loginMsg').textContent = '';
+    const { error } = await supabase.auth.signInWithPassword({
+      email: $('email').value.trim(),
+      password: $('password').value,
+    });
+    if (error) $('loginMsg').textContent = 'লগইন ব্যর্থ: ' + error.message;
+    else showState();
+  });
+
+  $('logout').addEventListener('click', async () => {
+    await supabase.auth.signOut();
+    showState();
+  });
+
+  $('addForm').addEventListener('submit', async e => {
+    e.preventDefault();
+    const msg = $('addMsg');
+    msg.className = '';
+    msg.textContent = 'আপলোড হচ্ছে...';
+    const { error } = await supabase.from('videos').insert({
+      title: $('title').value.trim(),
+      url: $('url').value.trim(),
+      thumbnail: $('thumb').value.trim() || null,
+    });
+    if (error) { msg.className = 'err'; msg.textContent = 'ত্রুটি: ' + error.message; return; }
+    msg.className = 'ok';
+    msg.textContent = 'ভিডিও যোগ হয়েছে ✔';
+    $('addForm').reset();
+    loadList();
+  });
+
+  showState();
+</script>

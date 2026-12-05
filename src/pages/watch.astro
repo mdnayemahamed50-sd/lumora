@@ -1,0 +1,49 @@
+---
+import Layout from '../layouts/Layout.astro';
+---
+<Layout title="Lumora - ভিডিও">
+  <a href="/" class="muted back">← সব ভিডিও</a>
+  <div id="player" class="player"></div>
+  <h1 id="title"></h1>
+  <p id="msg" class="muted"></p>
+</Layout>
+
+<style>
+  .back { text-decoration:none; display:inline-block; margin-bottom:14px; }
+  .player { aspect-ratio:16/9; background:#000; border-radius:12px; overflow:hidden; }
+  .player iframe, .player video { width:100%; height:100%; border:0; }
+  h1 { font-size:1.4rem; }
+</style>
+
+<script>
+  import { supabase } from '../lib/supabase.js';
+  import { getPlayer } from '../lib/video.js';
+
+  const id = new URLSearchParams(location.search).get('id');
+  const box = document.getElementById('player');
+  const msg = document.getElementById('msg');
+
+  const { data } = id
+    ? await supabase.from('videos').select('*').eq('id', id).maybeSingle()
+    : { data: null };
+
+  if (!data) {
+    box.remove();
+    msg.textContent = 'ভিডিওটি পাওয়া যায়নি।';
+  } else {
+    document.getElementById('title').textContent = data.title;
+    document.title = data.title + ' - Lumora';
+    const p = getPlayer(data.url);
+    if (p.type === 'video') {
+      const v = document.createElement('video');
+      v.src = p.src; v.controls = true; v.playsInline = true; v.autoplay = true;
+      box.append(v);
+    } else {
+      const f = document.createElement('iframe');
+      f.src = p.src;
+      f.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
+      f.allowFullscreen = true;
+      box.append(f);
+    }
+  }
+</script>

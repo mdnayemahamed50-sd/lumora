@@ -1,0 +1,37 @@
+---
+const { title = 'Lumora', noindex = false } = Astro.props;
+---
+<!doctype html>
+<html lang="bn">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    {noindex && <meta name="robots" content="noindex, nofollow" />}
+    <title>{title}</title>
+  </head>
+  <body>
+    <header>
+      <a href="/" class="logo">Lumora</a>
+    </header>
+    <main><slot /></main>
+  </body>
+</html>
+
+<style is:global>
+  :root { --bg:#0f172a; --card:#162033; --line:#243049; --text:#f1f5f9; --muted:#94a3b8; --brand:#0284c7; --brand2:#38bdf8; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font-family: system-ui, "Noto Sans Bengali", Roboto, sans-serif; }
+  header { background:#131d33; border-bottom:1px solid var(--line); padding:16px 20px; }
+  .logo { color:var(--brand2); font-weight:700; font-size:1.8rem; text-decoration:none; }
+  main { max-width:1100px; margin:0 auto; padding:24px 16px 60px; }
+  input, button, textarea { font:inherit; }
+  input[type=text], input[type=url], input[type=email], input[type=password] {
+    width:100%; padding:14px; border-radius:8px; border:1px solid var(--line); background:#fff; color:#111;
+  }
+  .btn { background:var(--brand); color:#fff; border:0; padding:14px 22px; border-radius:8px; cursor:pointer; font-weight:600; }
+  .btn:hover { background:#0369a1; }
+  .btn.danger { background:#b91c1c; padding:8px 14px; }
+  .box { background:var(--card); border-radius:16px; padding:32px 20px; text-align:center; }
+  .muted { color:var(--muted); }
+</style>
